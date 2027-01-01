@@ -7,9 +7,9 @@ import zipfile
 from setup import MANIFEST, PACKAGES, ROOT, read_package
 
 
-SOURCES = ("README.md", "GUIDE.md", "LICENSE", "manifest.json", "setup.py",
-           "pipeline.py", "replay.py", "skills/agent-workflows/SKILL.md",
-           "bundle.py", "tests/test_setup.py")
+SOURCES = ("README.md", "docs/workflow.svg", "AGENTS.md", "GUIDE.md", "LICENSE",
+           "manifest.json", "setup.py", "pipeline.py", "replay.py",
+           "skills/agent-workflows/SKILL.md", "bundle.py", "tests/test_setup.py")
 
 
 def build(destination):

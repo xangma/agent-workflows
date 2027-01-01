@@ -1,56 +1,70 @@
 # Agent Workflows
 
-Two coding agents edit the same file. Can their changes merge, and do
-the passing tests still cover the commits about to land?
+Two coding agents edit `shipping.py` in separate working directories of
+one Git repository. Ada changes the free shipping threshold. Ben changes
+the express fee. Can you combine their edits, and do the passing tests
+still cover what you plan to merge?
 
-[Watch the interactive replay](https://xangma.github.io/agent-workflows/) ·
-[Download the offline kit](https://github.com/xangma/agent-workflows/releases/download/v0.1.0rc1/agent-workflows-0.1.0rc1.zip) ·
-[Set up your project](GUIDE.md)
+[Watch the replay](https://xangma.github.io/agent-workflows/) ·
+[Try it locally](#quick-start) · [Give it to an agent](#ask-your-coding-agent) ·
+[Use it in your project](GUIDE.md)
 
-| When you want to | Use |
-| --- | --- |
-| See overlapping edits before a commit, locally or across machines | [Agent Coordination](https://github.com/xangma/agent-coordination) |
-| Preview a merge and catch stale test results | [Agent Handoff](https://github.com/xangma/agent-handoff) |
-| Run jobs on spare workstations, track completion and share GPUs | [HTCondor Agent](https://github.com/xangma/htcondor-agent) |
+![Ada and Ben report an overlap. Agent Handoff previews their combined files. After testing locally or on HTCondor, recheck both commits and the tree before review.](docs/workflow.svg)
 
-Each tool works independently. Start on one machine with Git and Python.
-You can try the examples without a model, API key or coding agent account.
+| Question | Tool | Evidence |
+| --- | --- | --- |
+| Who else is editing this file? | [Agent Coordination](https://github.com/xangma/agent-coordination) | Recent check-ins from worktrees or separate clones |
+| What would actually merge? | [Agent Handoff](https://github.com/xangma/agent-handoff) | Conflicts or a candidate tree tied to two commits |
+| Can I finish my turn while the tests run? | [HTCondor Agent](https://github.com/xangma/htcondor-agent) | A job ID and completion receipt, then outputs to verify |
+
+Use any tool on its own. The first demo gives two scripted agents their
+own Git worktrees on one machine. It needs no Docker, GPU, model account
+or API key.
 
 ## Quick start
 
 Use Python 3.9+ with SQLite and Git supporting `git merge-tree --write-tree
---name-only -z`. Python 3.11+ covers all profiles. On Windows use `py -3`.
+--name-only -z`. On Windows replace `python3` with `py -3`.
 
 ```sh
 git clone https://github.com/xangma/agent-workflows.git
 cd agent-workflows
-python3 setup.py
+python3 setup.py doctor
+python3 setup.py demo
 ```
 
-Press Enter to run the first demo. For a direct start, use
-`python3 setup.py demo`. The two scripted agents work in a disposable Git
-project. Look for the intentional conflict, the rejected stale result
-and a final `PASS`. Your working tree and agent settings stay untouched.
+Look for an intentional conflict, a rejected stale result and a final
+`PASS`. A later commit can contain the same files as the first one. The
+demo shows why the old test result needs checking again. Everything runs
+in a temporary Git project. No tools or hooks are installed.
 
-A clone downloads the selected public packages on demand and checks
-their SHA-256 hashes against [manifest.json](manifest.json). For offline
-use, extract the kit above and run the same Python command inside it.
-The Docker examples need Docker Compose and network access for the initial
-image build. The plain Python examples work offline from the kit.
+- **Prefer a menu?** Run `python3 setup.py` in an interactive terminal.
+- **Working offline?** [Download the release kit](https://github.com/xangma/agent-workflows/releases/download/v0.1.0rc1/agent-workflows-0.1.0rc1.zip),
+  extract it and run the two Python commands from the extracted folder.
+  A clone downloads packages on demand. Both paths check the SHA-256
+  hashes in [manifest.json](manifest.json). Docker needs network access
+  for the initial image build.
+- **Missing a prerequisite?** `doctor` checks local tools. If it reports
+  missing Git flags, update Git and check which `git` is on PATH. Python
+  3.11+ supports all profiles.
 
 ## Ask your coding agent
 
-Paste this into a coding agent with terminal access.
+Paste this into an agent with terminal access. It stops at a dry run.
 
-> Help me set up https://github.com/xangma/agent-workflows. Read the
-> setup skill in skills/agent-workflows/SKILL.md. Run doctor and the
-> disposable local demo. Recommend a profile for my environment, show me
-> the dry run, then install the local tools for my user. Show me how to
-> use them in a project. Leave my existing settings and services alone.
+> Open https://github.com/xangma/agent-workflows in a fresh checkout.
+> Read `skills/agent-workflows/SKILL.md`. Run `python3 setup.py doctor`
+> and `python3 setup.py demo`. Explain the overlap, conflict and stale result
+> using the output. Recommend a profile and show its install or upgrade
+> dry run. Stop there. Leave my projects, tools and services unchanged.
+
+For daily use, [connect an agent](GUIDE.md#connect-an-agent). To work on
+this repository, see [AGENTS.md](AGENTS.md).
 
 ## Try the whole workflow
 
-With Python 3.11+, Git and Docker Compose for Linux containers, run
+To add a real scheduler to the same exercise, use Python 3.11+, Git and
+Docker Compose for Linux containers. Run this from the kit directory.
 
 ```sh
 python3 setup.py demo pipeline
@@ -84,13 +98,15 @@ That exercise uses your own account and may incur charges.
 
 ## Install only what you need
 
+For two worktrees on one machine, preview the local profile first.
+
 ```sh
 python3 setup.py doctor
 python3 setup.py install --profile local --dry-run
-python3 setup.py install --profile local
 ```
 
-Paste the printed PATH line into your terminal, then follow the
+To install, repeat the last command without `--dry-run`. Paste the
+printed PATH line into your terminal, then follow the
 [project guide](GUIDE.md). Setup creates a private copy of the pinned
 tools, launchers and suggested `AGENTS.md` in `~/.local/share/agent-workflows`.
 Use `--prefix PATH` for another **new** directory and repeat it on later
@@ -104,9 +120,11 @@ required. Your coding agent can use the commands once they are on its PATH.
 | [distributed](GUIDE.md#distributed) | Both plus `htcondor-agent` | Resource requests, job watches and result verification |
 | [gpu](GUIDE.md#gpu) | All three | VRAM budgets and inference activity |
 
-The shared and GPU options change the project instructions. Service setup,
-credentials, hooks and live submissions remain explicit steps. Discovery
-checks for commands on PATH. It cannot verify accounts or pool access.
+If you already installed the kit, use `upgrade --profile NAME --dry-run`
+to preview switching profiles. The shared and GPU options change the
+project instructions. Service setup, credentials, hooks and live submissions
+remain explicit steps. `doctor` checks for commands on PATH. It cannot
+verify accounts or pool access.
 
 ## Update or remove
 

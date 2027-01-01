@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 332" width="900" height="332"
+     role="img" aria-labelledby="title desc" font-family="Arial, Helvetica, sans-serif" fill="#f3f8ff">
+  <title id="title">Two edits, one tested tree</title>
+  <desc id="desc">Ada and Ben both edit shipping.py. Coordination flags the shared path. Handoff previews a combined tree, which can be tested locally or on HTCondor. Check both commit IDs and the tree ID again before integration.</desc>
+  <style>
+    .heading { font-size: 29px; font-weight: bold }
+    .label { font-size: 15px; font-weight: bold; letter-spacing: 1.4px }
+    .body { font-size: 19px }
+    .small { font-size: 17px; fill: #c4d4e8 }
+    .code { font: 17px 'SFMono-Regular', Consolas, 'Liberation Mono', monospace }
+    .line { fill: none; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round }
+  </style>
+  <rect width="900" height="332" rx="18" fill="#101e30"/>
+  <text x="30" y="46" class="heading">Two edits, one tested tree</text>
+  <g class="label" fill="#b7cce5" text-anchor="end">
+    <text x="868" y="42">AGENT WORKFLOWS</text>
+  </g>
+  <path stroke="#33475e" d="M30 68H870"/>
+  <g class="label">
+    <text x="30" y="104" fill="#65e4c1">01   COORDINATION</text>
+    <text x="359" y="104" fill="#ffd187">02   HANDOFF</text>
+    <text x="662" y="104" fill="#94caff">03   TESTING</text>
+  </g>
+  <!-- Two edits converge on the candidate tree. The runner is a choice. -->
+  <g class="line">
+    <path d="M232 155H260C302 155 278 189 322 189H347M232 223H260C302 223 278 189 322 189"
+          stroke="#65e4c1"/>
+    <path d="M339 182L347 189L339 196" stroke="#65e4c1"/>
+    <path d="M550 189H571C613 189 591 155 632 155H651M571 189C613 189 591 223 632 223H651"
+          stroke="#94caff"/>
+    <path d="M643 148L651 155L643 162M643 216L651 223L643 230" stroke="#94caff"/>
+  </g>
+  <g fill="#123c3e" stroke="#388f87">
+    <rect x="30" y="129" width="202" height="52" rx="9"/>
+    <rect x="30" y="197" width="202" height="52" rx="9"/>
+  </g>
+  <g class="body">
+    <text x="46" y="162" fill="#88f4d5" font-weight="bold">Ada</text>
+    <text x="103" y="162">Threshold</text>
+    <text x="46" y="230" fill="#88f4d5" font-weight="bold">Ben</text>
+    <text x="103" y="230">Express fee</text>
+  </g>
+  <rect x="359" y="129" width="191" height="120" rx="12" fill="#352e28" stroke="#b89155"/>
+  <g transform="translate(437 141)" class="line" stroke="#ffd187">
+    <path d="M1 10V35Q1 39 5 39H24M9 1H26L36 11V30H9ZM26 1V11H36M16 16H29M16 22H25"/>
+  </g>
+  <g text-anchor="middle">
+    <text x="454" y="207" class="code" fill="#ffe2aa">shipping.py</text>
+    <text x="454" y="232" class="small">Combined files</text>
+  </g>
+  <g fill="#192f4d" stroke="#527fb3">
+    <rect x="662" y="129" width="207" height="52" rx="9"/>
+    <rect x="662" y="197" width="207" height="52" rx="9"/>
+  </g>
+  <g class="line" stroke="#94caff">
+    <path d="M680 143H709V166H680ZM687 150L691 154L687 158M696 159H702"/>
+    <path d="M680 210H709V220H680ZM680 226H709V236H680ZM686 215H689M686 231H689"/>
+  </g>
+  <g class="body">
+    <text x="723" y="162">Local tests</text>
+    <text x="723" y="230">HTCondor</text>
+  </g>
+  <path stroke="#33475e" d="M30 274H870"/>
+  <text x="30" y="309" class="body"><tspan font-weight="bold" fill="#65e4c1">After a pass</tspan><tspan dx="16">Recheck the source commit, target commit and tree. If any ID changed, retest.</tspan></text>
+</svg>

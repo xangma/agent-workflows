@@ -1,0 +1,24 @@
+# Working on Agent Workflows
+
+For setup requests use [the setup skill](skills/agent-workflows/SKILL.md)
+and [GUIDE.md](GUIDE.md). Run `python3 setup.py doctor` first. Use explicit
+subcommands in scripts. The bare command opens a menu only in a terminal.
+The installed `AGENTS.md` contains the chosen project's everyday instructions.
+
+## Check a change
+
+- Run `python3 -B -m unittest discover -s tests` from this directory.
+  The release integration test runs in an extracted kit containing `packages/`.
+- `python3 setup.py demo` uses disposable worktrees. Check for the expected
+  conflict, stale result and final `PASS`. `demo shared` uses loopback.
+  A source checkout downloads the pinned packages. The kit includes them.
+- Exercise install, upgrade and uninstall under the same new temporary
+  `--prefix`. Keep a user's installed profile and shell settings intact.
+- `setup.py` handles commands and generated project instructions.
+  `bundle.py` lists the files in the offline kit. Include any new local
+  README assets and check the extracted copy. Keep package pins and
+  release checksums tied to the reviewed source.
+- `pipeline.py` tests fixed Git inputs in Docker. Run `demo pipeline` only
+  when a container build and temporary pool are in scope. Verify three jobs,
+  the skipped conflict and the final ID check. A live pool or model account
+  is unnecessary for these checks.

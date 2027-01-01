@@ -5,16 +5,34 @@ checkout or extracted release. The examples below use a POSIX terminal.
 On Windows use `py -3` in place of `python3` and the PowerShell PATH line
 printed by setup. All profiles use the Python interpreter that ran setup.
 
-## Local
+| Your project | Profile | Try before installing |
+| --- | --- | --- |
+| One clone, multiple worktrees | [local](#local) | `python3 setup.py demo` |
+| Separate clones, including across machines | [shared](#shared) | `python3 setup.py demo shared` |
+| Batch jobs with completion receipts | [distributed](#distributed) | `python3 setup.py demo completion` |
+| Batch work alongside inference | [gpu](#gpu) | `python3 setup.py demo gpu` (Docker, simulated GPU) |
 
-Run `python3 setup.py install`. Paste the printed PATH line into the
-current terminal. The default on macOS and Linux is
+The last two profiles require Python 3.11+. Replace `local` below with
+your choice. Use `upgrade` in place of `install` for an existing kit.
+Repeat any custom `--prefix PATH` on each management command.
+
+```sh
+python3 setup.py doctor --profile local
+python3 setup.py install --profile local --dry-run
+```
+
+If the plan looks right, repeat the second command without `--dry-run`.
+Paste the printed PATH line into the current terminal. On macOS and Linux
+the default is
 
 ```sh
 export PATH="$HOME/.local/share/agent-workflows/bin:$PATH"
 ```
 
-In an existing trusted Git project with a commit, run
+## Local
+
+Change into an existing trusted Git project with a commit. Choose an
+unused alias in place of `ada` if someone else is using it.
 
 ```sh
 agent-handoff HEAD HEAD
@@ -34,25 +52,32 @@ actual source and target branches. For example, if Ben is proposing
 agent-coordination ben | agent-handoff feature main --peers
 ```
 
-Look at `overlap` and `coordination`. A missing peer or a clean preview
-cannot tell you whether the tests pass. Run the tests on the combined
-files. Keep `source`, `target` and `tree` with the test result. Immediately
-before an authorised integration, use the saved IDs in that order.
+Check `status` first. Stop on conflict (exit 1) or unknown (2).
+Review `overlap` and `coordination`. A missing peer
+or a clean preview cannot tell you whether the tests pass. A tree ID
+identifies the combined files. The [pipeline example](https://github.com/xangma/agent-workflows/blob/main/pipeline.py)
+reads the two test inputs directly from that tree with `git cat-file`.
+
+Test those combined files. Keep the full `source`, `target` and `tree`
+IDs with the command and result. In a POSIX shell, assign the saved IDs
+to variables with those names. Immediately before an authorised
+integration, recheck the current branch names against the saved IDs.
 
 ```sh
 agent-handoff feature main --expect "$source" "$target" "$tree"
 ```
 
-Stop on conflict (exit 1) or unknown (2). If stale (3), review and retest.
-Neither command merges. Read [Agent Handoff](https://github.com/xangma/agent-handoff#check-a-handoff)
-for the JSON fields and merge checks.
+A stale result (exit 3) calls for a fresh review and test. A clean
+preview does not merge anything. Withdraw Ben with `agent-coordination
+ben --leave` when finished. See [Agent Handoff](https://github.com/xangma/agent-handoff#check-a-handoff)
+for JSON fields and exit codes.
 
 ## Shared
 
 First try `python3 setup.py demo shared`. Two independent clones share a
 temporary loopback board. No other machine is needed.
 
-For actual use, install `--profile shared` on each machine. The commands
+For actual use, select `shared` on each machine. The commands
 are the same as local, with shared-board instructions in `AGENTS.md`.
 Follow the [two-machine guide](https://github.com/xangma/agent-coordination#connect-two-machines)
 to start one board, transfer its token privately and forward it over SSH.
@@ -70,7 +95,7 @@ The second should pass. After the conflict is resolved, a third job
 must pass for the new source commit. A final `--expect` check ties the
 result to both commits and the combined tree.
 
-To use a real pool, install `--profile distributed`. Try a local render.
+With the `distributed` profile installed, try a local render.
 
 ```sh
 htcondor-agent render --pool lab --cpus 1 --memory 256 --disk 32
@@ -94,7 +119,8 @@ on an authorised machine. Avoid probes unless a model request is intended.
 
 ## Connect an agent
 
-Copy the relevant text from the installed `AGENTS.md` into your existing
+Read the **installed** `AGENTS.md` at the path printed by setup. It is
+specific to your profile. Copy the relevant text into your existing
 project instructions, for example `AGENTS.md`, `CLAUDE.md` or `GEMINI.md`.
 Keep the rest of the file intact. Start the client from a shell with
 the commands on PATH or give it their full paths. The optional

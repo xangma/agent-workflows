@@ -3,6 +3,7 @@ import hashlib
 import io
 import json
 from pathlib import Path
+import re
 import subprocess
 import sys
 import tempfile
@@ -10,6 +11,7 @@ import unittest
 from unittest.mock import patch
 import zipfile
 
+import bundle
 import setup
 
 
@@ -116,6 +118,16 @@ class SetupTest(unittest.TestCase):
 
 
 class BundleTest(unittest.TestCase):
+    def test_local_guide_links_are_bundled(self):
+        # Check the relative links and images a reader can follow offline.
+        for doc in ("README.md", "GUIDE.md", "AGENTS.md"):
+            self.assertIn(doc, bundle.SOURCES)
+            text = (setup.ROOT / doc).read_text(encoding="utf-8")
+            for path in re.findall(r"\]\(([^)#\s]+)", text):
+                if "://" not in path:
+                    self.assertIn(path, bundle.SOURCES, f"{doc} links to {path}")
+                    self.assertTrue((setup.ROOT / path).is_file(), path)
+
     @unittest.skipUnless((setup.ROOT / "packages").is_dir(), "requires the offline kit")
     def test_released_commands_on_real_project(self):
         with tempfile.TemporaryDirectory() as tmp, patch(

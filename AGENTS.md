@@ -18,6 +18,9 @@ The installed `AGENTS.md` contains the chosen project's everyday instructions.
   `bundle.py` lists the files in the offline kit. Include any new local
   README assets and check the extracted copy. Keep package pins and
   release checksums tied to the reviewed source.
+- Run `python3 setup.py demo status --json` with Docker Compose to verify
+  two jobs sharing one CPU. Check the waiting and running snapshots,
+  verified results and container cleanup. Do not use live pool credentials.
 - `pipeline.py` tests fixed Git inputs in Docker. Run `demo pipeline` only
   when a container build and temporary pool are in scope. Verify three jobs,
   the skipped conflict and the final ID check. A live pool or model account

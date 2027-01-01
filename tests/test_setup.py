@@ -4,6 +4,7 @@ import io
 import json
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -28,17 +29,18 @@ class SetupTest(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)
         self.prefix = self.root / "user's tools"
-        for item in ("GUIDE.md", "manifest.json", "LICENSE", "skills/agent-workflows/SKILL.md"):
+        for item in ("GUIDE.md", "manifest.json", "LICENSE", "skills/agent-workflows/SKILL.md",
+                     *setup.CLI_FILES):
             path = self.root / item
             path.parent.mkdir(exist_ok=True, parents=True)
-            path.write_text("fixture")
+            shutil.copyfile(setup.ROOT / item, path)
         packages = {}
         (self.root / "packages").mkdir()
         for name, spec in setup.PACKAGES.items():
             asset = self.root / "packages" / (spec["root"] + ".zip")
             with zipfile.ZipFile(asset, "w") as z:
                 for entry in spec["commands"].values():
-                    z.writestr(spec["root"] + "/" + entry, "print('works')\n")
+                    z.writestr(spec["root"] + "/" + entry, "def main(): print('works')\n")
             packages[name] = dict(spec, sha256=hashlib.sha256(asset.read_bytes()).hexdigest())
             if name == "worktrees":
                 self.asset = asset
@@ -62,7 +64,7 @@ class SetupTest(unittest.TestCase):
         self.manage("install", "shared")
         self.assertFalse((self.prefix / "pool").exists())
         self.assertIn("--shared", (self.prefix / "AGENTS.md").read_text())
-        self.assertEqual(command(self.prefix, "agent-handoff").strip(), "works")
+        self.assertEqual(command(self.prefix, "agent-workflows", "handoff").strip(), "works")
         self.manage("upgrade")
         self.assertEqual(setup.installed(self.prefix), "shared")
         if sys.version_info >= (3, 11):
@@ -73,6 +75,36 @@ class SetupTest(unittest.TestCase):
         self.assertTrue(self.prefix.exists())
         self.manage("uninstall")
         self.assertFalse(self.prefix.exists())
+
+    def test_cli_only_replaces_old_launchers_without_refreshing_packages(self):
+        self.manage("install", "shared")
+        prefix = self.prefix
+        manifest = dict(setup.MANIFEST, version="legacy")
+        (prefix / "manifest.json").write_text(json.dumps(manifest))
+        for item in (prefix / "bin").iterdir():
+            item.unlink()
+        for old in ("agent-handoff", "agent-coordination"):
+            (prefix / "bin" / old).write_text("legacy launcher")
+        for item in setup.CLI_FILES:
+            (prefix / item).unlink()
+        receipt = prefix / setup.RECEIPT
+        receipt.write_text(json.dumps(dict(product="agent-workflows", profile="shared",
+                                           version="legacy", files=setup.inventory(prefix))))
+        before = setup.inventory(prefix / "worktrees")
+        with patch.object(setup, "read_package", side_effect=AssertionError("network")):
+            with self.assertRaisesRegex(ValueError, "current profile"):
+                setup.manage("upgrade", prefix, "local", False, keep_packages=True)
+            with contextlib.redirect_stdout(io.StringIO()):
+                setup.manage("upgrade", prefix, None, False, keep_packages=True)
+        self.assertEqual(setup.installed(prefix), "shared")
+        self.assertEqual(before, setup.inventory(prefix / "worktrees"))
+        self.assertEqual([item.stem for item in (prefix / "bin").iterdir()], ["agent-workflows"])
+        self.assertEqual(json.loads(receipt.read_text())["version"], "legacy")
+        self.assertEqual(json.loads(receipt.read_text())["cli_version"], setup.CLI_VERSION)
+        self.assertEqual(command(prefix, "agent-workflows", "coordination").strip(), "works")
+        with self.assertRaises(subprocess.CalledProcessError) as error:
+            command(prefix, "agent-workflows", "status", "--json")
+        self.assertIn("distributed", json.loads(error.exception.output)["error"])
 
     def test_corrupt_package_preserves_install(self):
         self.manage("install")
@@ -140,10 +172,16 @@ class BundleTest(unittest.TestCase):
             subprocess.run(["git", "-c", "user.name=Tester", "-c", "user.email=test@example.test",
                             "-c", "commit.gpgsign=false", "commit", "--allow-empty", "-qm", "Test"],
                            cwd=base, check=True)
-            self.assertEqual(json.loads(command(prefix, "agent-coordination", "ada"))["peers"], [])
-            command(prefix, "agent-coordination", "ada", "--leave")
-            preview = command(prefix, "agent-handoff", "HEAD", "HEAD")
+            self.assertEqual(json.loads(command(prefix, "agent-workflows", "coordination", "ada"))["peers"], [])
+            command(prefix, "agent-workflows", "coordination", "ada", "--leave")
+            preview = command(prefix, "agent-workflows", "handoff", "HEAD", "HEAD")
             self.assertEqual(json.loads(preview)["status"], "clean")
+            self.assertIn("agent-workflows handoff", command(prefix, "agent-workflows", "handoff", "--help"))
             if profile == "distributed":
-                self.assertIn("exit 0", command(prefix, "htcondor-agent", "demo"))
+                self.assertIn("exit 0", command(prefix, "agent-workflows", "pool", "demo"))
+                for action in (["status"], ["explain", "42.0"]):
+                    with self.assertRaises(subprocess.CalledProcessError) as error:
+                        command(prefix, "agent-workflows", *action, "--config", str(base / "missing"), "--json")
+                    self.assertIn("demo status", json.loads(error.exception.output)["error"])
+                self.assertEqual(setup.installed(prefix), profile)
             setup.manage("uninstall", prefix, None, False)

@@ -14,16 +14,22 @@ extracted release. Work from the folder containing `setup.py` and
    linked worktrees, `shared` for separate clones, `distributed` for a
    pool or `gpu` for inference sharing. Keep optional services opt-in.
 2. Run `python3 setup.py demo` for a disposable example. Use `demo shared`
-   for the temporary loopback board. Run `demo pipeline` only when a Docker
-   build and disposable scheduler are in scope. A clone fetches pinned
+   for the temporary loopback board. Use `demo status --json` to
+   verify two jobs sharing a single CPU or `demo pipeline` to test Git trees.
+   Both require a Docker build and a disposable scheduler. A clone fetches pinned
    packages. The offline ZIP includes them. Report the final checks.
 3. Preview with `python3 setup.py install --profile local --dry-run`,
    substituting the chosen profile. For an existing install use `upgrade`.
    Apply the requested change without `--dry-run`. Use the same
-   `--prefix` on later operations. Run `doctor` again.
+   `--prefix` on later operations. Use `upgrade --cli-only` to preserve
+   pinned components when needed. Run `agent-workflows doctor` after setup.
 4. Show the session PATH command and generated `AGENTS.md`. Incorporate
    the relevant lines into existing project guidance only if requested.
    Preserve other instructions. Keep credentials out of projects.
+5. Use `agent-workflows coordination`, `handoff` or `pool` for the
+   component commands. On a configured pool use `agent-workflows status
+   --json` and `agent-workflows explain CLUSTER.PROC --json` for read-only
+   checks. Separate scheduler evidence from current capacity observations.
 
 An installation does not authorise a real submission, model call, client
 hook, merge, push, system service or public endpoint. For removal preview

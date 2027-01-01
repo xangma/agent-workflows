@@ -6,7 +6,7 @@ the express fee. Can you combine their edits, and do the passing tests
 still cover what you plan to merge?
 
 [Watch the replay](https://xangma.github.io/agent-workflows/) ·
-[Try it locally](#quick-start) · [Give it to an agent](#ask-your-coding-agent) ·
+[Try it locally](#quick-start) · [Give it to an agent](#give-it-to-an-agent) ·
 [Use it in your project](GUIDE.md)
 
 ![Ada and Ben report an overlap. Agent Handoff previews their combined files. After testing locally or on HTCondor, recheck both commits and the tree before review.](docs/workflow.svg)
@@ -39,8 +39,9 @@ demo shows why the old test result needs checking again. Everything runs
 in a temporary Git project. No tools or hooks are installed.
 
 - **Prefer a menu?** Run `python3 setup.py` in an interactive terminal.
-- **Working offline?** [Download the release kit](https://github.com/xangma/agent-workflows/releases/download/v0.1.0rc2/agent-workflows-0.1.0rc2.zip),
+- **Working offline?** [Download a release kit](https://github.com/xangma/agent-workflows/releases),
   extract it and run the two Python commands from the extracted folder.
+  Use the guide in that kit. Releases through 0.1.0rc2 use separate launchers.
   A clone downloads packages on demand. Both paths check the SHA-256
   hashes in [manifest.json](manifest.json). The two ZIPs in `packages/`
   also contain the component guides and diagrams. Extract copies outside
@@ -50,7 +51,7 @@ in a temporary Git project. No tools or hooks are installed.
   missing Git flags, update Git and check which `git` is on PATH. Python
   3.11+ supports all profiles.
 
-## Ask your coding agent
+## Give it to an agent
 
 Paste this into an agent with terminal access. It stops at a dry run.
 
@@ -62,6 +63,30 @@ Paste this into an agent with terminal access. It stops at a dry run.
 
 For daily use, [connect an agent](GUIDE.md#connect-an-agent). To work on
 this repository, see [AGENTS.md](AGENTS.md).
+
+## Why is my job waiting?
+
+With Python 3.11+ and Docker Compose, watch two real HTCondor jobs share
+one CPU. Run this from the checkout.
+
+```sh
+python3 setup.py demo status
+```
+
+The first job holds the CPU. The second meets the job requirements and
+waits for the CPU to become free. The demo shows both snapshots, verifies
+both results and removes its pool. No GPU, model account or live pool is
+required. Add `--json` for a machine-readable report.
+
+Install the `distributed` or `gpu` profile and
+[connect your pool](GUIDE.md#read-your-own-pool) to use the same display
+on your machines.
+
+```sh
+agent-workflows status
+agent-workflows explain 42.0
+agent-workflows demo status --json
+```
 
 ## Try the whole workflow
 
@@ -110,19 +135,20 @@ python3 setup.py install --profile local --dry-run
 To install, repeat the last command without `--dry-run`. Paste the
 printed PATH line into your terminal, then follow the
 [project guide](GUIDE.md). Setup creates a private copy of the pinned
-tools, launchers and suggested `AGENTS.md` in `~/.local/share/agent-workflows`.
+tools, one launcher and suggested `AGENTS.md` in `~/.local/share/agent-workflows`.
 Use `--prefix PATH` for another **new** directory and repeat it on later
 commands. No administrator privileges, pip packages or shell edits are
-required. Your coding agent can use the commands once they are on its PATH.
+required. Your coding agent can use `agent-workflows` once it is on its PATH.
 
-| Profile | Commands | Included guidance |
+| Profile | Subcommands under `agent-workflows` | Included guidance |
 | --- | --- | --- |
-| [local](GUIDE.md#local) | `agent-coordination` and `agent-handoff` | Linked worktrees |
+| [local](GUIDE.md#local) | `coordination` and `handoff` | Linked worktrees |
 | [shared](GUIDE.md#shared) | Same two commands | Separate clones and an SSH tunnel |
-| [distributed](GUIDE.md#distributed) | Both plus `htcondor-agent` | Resource requests, job watches and result verification |
-| [gpu](GUIDE.md#gpu) | All three | VRAM budgets and inference activity |
+| [distributed](GUIDE.md#distributed) | Both plus `status`, `explain` and `pool` | Resource requests, job watches and result verification |
+| [gpu](GUIDE.md#gpu) | Same as distributed | VRAM budgets and inference activity |
 
-If you already installed the kit, use `upgrade --profile NAME --dry-run`
+For older kits, [migrate standalone commands](GUIDE.md#moving-from-standalone-commands).
+Use `upgrade --profile NAME --dry-run`
 to preview switching profiles. The shared and GPU options change the
 project instructions. Service setup, credentials, hooks and live submissions
 remain explicit steps. `doctor` checks for commands on PATH. It cannot

@@ -4,12 +4,12 @@ import hashlib
 from pathlib import Path
 import zipfile
 
-from setup import MANIFEST, PACKAGES, ROOT, read_package
+from setup import CLI_FILES, MANIFEST, PACKAGES, ROOT, read_package
 
 
 SOURCES = ("README.md", "docs/workflow.svg", "AGENTS.md", "GUIDE.md", "LICENSE",
-           "manifest.json", "setup.py", "pipeline.py", "replay.py",
-           "skills/agent-workflows/SKILL.md", "bundle.py", "tests/test_setup.py")
+           "manifest.json", *CLI_FILES,
+           "skills/agent-workflows/SKILL.md", "bundle.py", "tests/test_setup.py", "tests/test_status.py")
 
 
 def build(destination):

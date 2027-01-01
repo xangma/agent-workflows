@@ -1,0 +1,32 @@
+{
+  "version": "0.1.0rc1",
+  "profiles": {
+    "local": ["worktrees"],
+    "shared": ["worktrees"],
+    "distributed": ["worktrees", "pool"],
+    "gpu": ["worktrees", "pool"]
+  },
+  "packages": {
+    "worktrees": {
+      "version": "0.1.0rc2",
+      "source": ["https://github.com/xangma/agent-coordination/tree/v0.1.0rc2", "https://github.com/xangma/agent-handoff/tree/v0.1.0rc2"],
+      "url": "https://github.com/xangma/agent-coordination/releases/download/v0.1.0rc2/agent-worktrees-0.1.0rc2.zip",
+      "root": "agent-worktrees-0.1.0rc2",
+      "sha256": "40d694ef09f7fda3ee6c6c3b07c219e255ac0fe95edaa60e10399795aa56ecdb",
+      "commands": {
+        "agent-coordination": "coordination/agent_coordination.py",
+        "agent-handoff": "handoff/agent_handoff.py"
+      }
+    },
+    "pool": {
+      "version": "0.7.1",
+      "source": ["https://github.com/xangma/htcondor-agent/tree/87f92d9963bb09a1ecec11142a8e21d752322882"],
+      "url": "https://codeload.github.com/xangma/htcondor-agent/zip/87f92d9963bb09a1ecec11142a8e21d752322882",
+      "root": "htcondor-agent-87f92d9963bb09a1ecec11142a8e21d752322882",
+      "sha256": "88356b7e1b0d1c3aabeab421d852f63dd59b06619b27346b85f95772de3b2354",
+      "commands": {
+        "htcondor-agent": "poolctl.py"
+      }
+    }
+  }
+}

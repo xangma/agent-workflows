@@ -1,0 +1,137 @@
+import contextlib
+import hashlib
+import io
+import json
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+import zipfile
+
+import setup
+
+
+def command(prefix, name, *args):
+    exe = prefix / "bin" / name
+    if sys.platform == "win32":
+        exe = exe.with_suffix(".cmd")
+    return subprocess.check_output([str(exe), *args], cwd=prefix.parent, text=True)
+
+
+class SetupTest(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.prefix = self.root / "user's tools"
+        for item in ("GUIDE.md", "manifest.json", "LICENSE", "skills/agent-workflows/SKILL.md"):
+            path = self.root / item
+            path.parent.mkdir(exist_ok=True, parents=True)
+            path.write_text("fixture")
+        packages = {}
+        (self.root / "packages").mkdir()
+        for name, spec in setup.PACKAGES.items():
+            asset = self.root / "packages" / (spec["root"] + ".zip")
+            with zipfile.ZipFile(asset, "w") as z:
+                for entry in spec["commands"].values():
+                    z.writestr(spec["root"] + "/" + entry, "print('works')\n")
+            packages[name] = dict(spec, sha256=hashlib.sha256(asset.read_bytes()).hexdigest())
+            if name == "worktrees":
+                self.asset = asset
+        for mocked in (patch.object(setup, "ROOT", self.root),
+                       patch.object(setup, "PACKAGES", packages),
+                       patch.object(setup, "git_supported", return_value=True),
+                       patch("urllib.request.urlopen", side_effect=AssertionError("network"))):
+            mocked.start()
+            self.addCleanup(mocked.stop)
+
+    def manage(self, action, profile=None, dry=False):
+        with contextlib.redirect_stdout(io.StringIO()):
+            setup.manage(action, self.prefix, profile, dry)
+
+    def test_dry_run_does_not_install_or_read_archives(self):
+        with patch.object(setup, "read_package", side_effect=AssertionError("read package")):
+            self.manage("install", dry=True)
+        self.assertFalse(self.prefix.exists())
+
+    def test_profile_upgrade_and_uninstall(self):
+        self.manage("install", "shared")
+        self.assertFalse((self.prefix / "pool").exists())
+        self.assertIn("--shared", (self.prefix / "AGENTS.md").read_text())
+        self.assertEqual(command(self.prefix, "agent-handoff").strip(), "works")
+        self.manage("upgrade")
+        self.assertEqual(setup.installed(self.prefix), "shared")
+        if sys.version_info >= (3, 11):
+            self.manage("upgrade", "gpu")
+            self.assertTrue((self.prefix / "pool/poolctl.py").exists())
+            self.assertIn("VRAM", (self.prefix / "AGENTS.md").read_text())
+        self.manage("uninstall", dry=True)
+        self.assertTrue(self.prefix.exists())
+        self.manage("uninstall")
+        self.assertFalse(self.prefix.exists())
+
+    def test_corrupt_package_preserves_install(self):
+        self.manage("install")
+        self.asset.write_bytes(b"damaged update")
+        with self.assertRaisesRegex(ValueError, "SHA-256"):
+            self.manage("upgrade", "shared")
+        self.assertEqual(setup.installed(self.prefix), "local")
+
+    def test_refuse_unmanaged_or_modified_files(self):
+        self.prefix.mkdir()
+        with self.assertRaisesRegex(ValueError, "Unmanaged"):
+            self.manage("install")
+        self.prefix.rmdir()
+        self.manage("install")
+        extra = self.prefix / "notes"
+        extra.write_text("mine")
+        with self.assertRaisesRegex(ValueError, "Files changed"):
+            self.manage("uninstall")
+        self.assertEqual(extra.read_text(), "mine")
+        extra.unlink()
+        (self.prefix / "AGENTS.md").write_text("my edits")
+        with self.assertRaisesRegex(ValueError, "Files changed"):
+            self.manage("upgrade")
+        self.assertEqual((self.prefix / "AGENTS.md").read_text(), "my edits")
+
+    @unittest.skipIf(sys.platform == "win32", "symlink creation may require privileges")
+    def test_symlinks_not_followed(self):
+        self.prefix.symlink_to(self.root, target_is_directory=True)
+        with self.assertRaisesRegex(ValueError, "symlink"):
+            self.manage("install")
+
+    def test_missing_git_is_actionable(self):
+        with patch.object(setup, "git_supported", return_value=False):
+            with self.assertRaisesRegex(ValueError, "merge-tree"):
+                self.manage("install")
+
+    def test_existing_replay_is_preserved(self):
+        path = self.root / "existing.html"
+        path.write_text("mine")
+        with self.assertRaisesRegex(ValueError, "new HTML"):
+            setup.demo("pipeline", path)
+        self.assertEqual(path.read_text(), "mine")
+
+
+class BundleTest(unittest.TestCase):
+    @unittest.skipUnless((setup.ROOT / "packages").is_dir(), "requires the offline kit")
+    def test_released_commands_on_real_project(self):
+        with tempfile.TemporaryDirectory() as tmp, patch(
+                "urllib.request.urlopen", side_effect=AssertionError("network")):
+            base = Path(tmp)
+            prefix = base / "install"
+            profile = "distributed" if sys.version_info >= (3, 11) else "local"
+            setup.manage("install", prefix, profile, False)
+            subprocess.run(["git", "init", "-q", "-b", "main"], cwd=base, check=True)
+            subprocess.run(["git", "-c", "user.name=Tester", "-c", "user.email=test@example.test",
+                            "-c", "commit.gpgsign=false", "commit", "--allow-empty", "-qm", "Test"],
+                           cwd=base, check=True)
+            self.assertEqual(json.loads(command(prefix, "agent-coordination", "ada"))["peers"], [])
+            command(prefix, "agent-coordination", "ada", "--leave")
+            preview = command(prefix, "agent-handoff", "HEAD", "HEAD")
+            self.assertEqual(json.loads(preview)["status"], "clean")
+            if profile == "distributed":
+                self.assertIn("exit 0", command(prefix, "htcondor-agent", "demo"))
+            setup.manage("uninstall", prefix, None, False)

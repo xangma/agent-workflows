@@ -1,0 +1,32 @@
+name: Check starter kit
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+
+jobs:
+  kit:
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        python: ["3.9", "3.11", "3.13"]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -B -m unittest discover -s tests
+      - run: python -B bundle.py dist
+      - name: Exercise the extracted release
+        run: |
+          cd dist
+          sha256sum -c SHA256SUMS
+          unzip -q agent-workflows-*.zip
+          cd agent-workflows-*/
+          python -B -m unittest discover -s tests
+          python -B setup.py demo
+          python -B setup.py demo shared
+          if [ "${{ matrix.python }}" != "3.9" ]; then
+            python -B setup.py demo completion
+          fi

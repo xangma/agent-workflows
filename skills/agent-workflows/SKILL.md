@@ -26,7 +26,13 @@ extracted release. Work from the folder containing `setup.py` and
 4. Show the session PATH command and generated `AGENTS.md`. Incorporate
    the relevant lines into existing project guidance only if requested.
    Preserve other instructions. Keep credentials out of projects.
-5. Use `agent-workflows coordination`, `handoff` or `pool` for the
+5. For a worker or client with the pool tools installed, preview with
+   `agent-workflows init --preset ROLE --json`. Choose `gaming` for a
+   desktop, `inference` for a model server, `batch` for a dedicated worker
+   or `client` for a trusted MCP launcher. Review settings and conflicts
+   before adding `--yes` to save. Keep activation separate. Shared GPU
+   mode needs a fresh desktop monitor, gateway and real scheduler ledger.
+6. Use `agent-workflows coordination`, `handoff` or `pool` for the
    component commands. On a configured pool use `agent-workflows status
    --json` and `agent-workflows explain CLUSTER.PROC --json` for read-only
    checks. Separate scheduler evidence from current capacity observations.

@@ -30,10 +30,11 @@ jobs:
           if [ "${{ matrix.python }}" != "3.9" ]; then
             python -B setup.py demo completion
           fi
-      - name: Verify the disposable one-CPU pool
+      - name: Verify the disposable one-CPU pool and worker policy
         if: github.event_name == 'workflow_dispatch' && matrix.python == '3.11'
         timeout-minutes: 10
         run: |
           cd dist/agent-workflows-*/
+          AGENT_WORKFLOWS_TEST_COMPOSE=1 python -B -m unittest discover -s tests -p test_init.py
           python -B setup.py demo status --json > "$RUNNER_TEMP/status.json"
           python -c 'import json, sys; assert json.load(open(sys.argv[1]))["verified"]' "$RUNNER_TEMP/status.json"

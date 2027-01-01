@@ -7,7 +7,7 @@ still cover what you plan to merge?
 
 [Watch the replay](https://xangma.github.io/agent-workflows/) ·
 [Try it locally](#quick-start) · [Give it to an agent](#give-it-to-an-agent) ·
-[Use it in your project](GUIDE.md)
+[Set up a machine](#set-up-a-machine) · [Use it in your project](GUIDE.md)
 
 ![Ada and Ben report an overlap. Agent Handoff previews their combined files. After testing locally or on HTCondor, recheck both commits and the tree before review.](docs/workflow.svg)
 
@@ -123,6 +123,35 @@ mounts, published ports or connection to a production pool.
 For an optional live model exercise, see [Codex fixing failing tests](https://github.com/xangma/htcondor-agent#let-codex-fix-failing-tests).
 That exercise uses your own account and may incur charges.
 
+## Set up a machine
+
+Already have an HTCondor pool? With Python 3.11+ and the Git prerequisites
+above, install the pool tools and run the wizard on each machine.
+
+```sh
+python3 setup.py install --profile distributed
+export PATH="$HOME/.local/share/agent-workflows/bin:$PATH"
+agent-workflows init
+```
+
+On Windows use the PATH line printed by setup. If you already have the
+`distributed` or `gpu` profile, go straight to `agent-workflows init`.
+For an existing Git-only installation, use `upgrade --profile distributed`
+from the kit first.
+
+| Choose | Default behaviour for agent jobs |
+| --- | --- |
+| Gaming PC | Wait five minutes after input and one minute after gaming. Pause work when the desktop becomes busy. |
+| Inference server | Keep the GPU for the model. Limit background jobs to one CPU each. |
+| Batch worker | Use the site's availability and CPU limits. Opt in to a dedicated GPU if desired. |
+| Client | Connect `status` and `explain` through your existing MCP launcher. |
+
+Preview without writing anything with `agent-workflows init --preset gaming --dry-run`.
+The wizard shows the plan and asks before saving. Review the generated
+worker rules before enabling them in HTCondor. See the
+[setup guide](GUIDE.md#configure-a-machine) for GPU sharing, game detection
+and repeatable commands for agents.
+
 ## Install only what you need
 
 For two worktrees on one machine, preview the local profile first.
@@ -144,7 +173,7 @@ required. Your coding agent can use `agent-workflows` once it is on its PATH.
 | --- | --- | --- |
 | [local](GUIDE.md#local) | `coordination` and `handoff` | Linked worktrees |
 | [shared](GUIDE.md#shared) | Same two commands | Separate clones and an SSH tunnel |
-| [distributed](GUIDE.md#distributed) | Both plus `status`, `explain` and `pool` | Resource requests, job watches and result verification |
+| [distributed](GUIDE.md#distributed) | Both plus `init`, `status`, `explain` and `pool` | Resource requests, job watches and result verification |
 | [gpu](GUIDE.md#gpu) | Same as distributed | VRAM budgets and inference activity |
 
 For older kits, [migrate standalone commands](GUIDE.md#moving-from-standalone-commands).

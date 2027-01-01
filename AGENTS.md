@@ -21,6 +21,9 @@ The installed `AGENTS.md` contains the chosen project's everyday instructions.
 - Run `python3 setup.py demo status --json` with Docker Compose to verify
   two jobs sharing one CPU. Check the waiting and running snapshots,
   verified results and container cleanup. Do not use live pool credentials.
+- In the extracted kit, `AGENT_WORKFLOWS_TEST_COMPOSE=1 python3 -B -m
+  unittest discover -s tests -p test_init.py` also checks generated worker
+  policies against HTCondor in an isolated container. This builds the image.
 - `pipeline.py` tests fixed Git inputs in Docker. Run `demo pipeline` only
   when a container build and temporary pool are in scope. Verify three jobs,
   the skipped conflict and the final ID check. A live pool or model account

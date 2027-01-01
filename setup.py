@@ -23,14 +23,15 @@ PREFIX = Path.home() / ".local/share/agent-workflows"
 RECEIPT = ".agent-workflows.json"
 COMPOSE = {"pool": [], "desktop": ["--workstation-demo"], "gpu": ["--gpu-demo"]}
 DEMOS = ("local", "shared", "completion", *COMPOSE, "pipeline", "status")
-CLI_FILES = ("setup.py", "pool_status.py", "status_demo.py", "pipeline.py", "replay.py")
+CLI_FILES = ("setup.py", "pool_status.py", "status_demo.py", "workstation_init.py",
+             "pipeline.py", "replay.py")
 COMMANDS = {
     "coordination": ("worktrees", "agent-coordination", "report recent edits and file overlaps"),
     "handoff": ("worktrees", "agent-handoff", "preview a Git merge or recheck tested IDs"),
     "pool": ("pool", "htcondor-agent", "render jobs, inspect receipts and configure workers"),
 }
 CONFIG = Path.home() / ".config/agent-workflows/config.toml"
-CLI_VERSION = "0.1.0rc3.dev0"
+CLI_VERSION = "0.1.0rc3.dev1"
 
 
 def read_package(name):
@@ -216,7 +217,9 @@ def instructions(profile):
     ])
     if "pool" in PROFILES[profile]:
         lines.extend([
-            "", "For read-only job and machine status use `agent-workflows status --json`.",
+            "", "Use `agent-workflows init --preset gaming --json` to preview a workstation.",
+            "Review the intended policy before saving. Activation is a separate operator step.",
+            "For read-only job and machine status use `agent-workflows status --json`.",
             "Use `agent-workflows explain CLUSTER.PROC` to review a queued job.",
             "For authorised batch work, use `agent-workflows pool render` with site",
             "limits and the configured HTCondor client. Record the job IDs and",
@@ -381,6 +384,8 @@ def main():
     example.add_argument("--json", action="store_true", help="emit one verified status demo as JSON")
     example.add_argument("--replay", type=Path, help="save a successful pipeline as a new HTML file")
     if active:
+        import workstation_init
+        workstation_init.add_parser(sub)
         for name, (_, _, help_text) in COMMANDS.items():
             sub.add_parser(name, help=help_text)
         for name, help_text in [("status", "show machines, active jobs and placement reasons"),
@@ -410,10 +415,13 @@ def main():
         return menu() if not active and sys.stdin.isatty() else parser.print_help()
     if args.action == "demo":
         return demo(args.which, args.replay, args.json)
-    if args.action in ("status", "explain"):
+    if args.action in ("init", "status", "explain"):
         if not (ROOT / "pool").is_dir():
-            raise ValueError("Pool status requires the distributed or gpu profile. Try demo status.")
+            raise ValueError("Requires the distributed or gpu profile. From your kit run "
+                             "python3 setup.py upgrade --profile distributed with the same prefix.")
         sys.path.insert(0, str(ROOT / "pool"))
+        if args.action == "init":
+            return workstation_init.run(args, CONFIG, ROOT / "pool" / "poolctl.py")
         from pool_status import live
         return live(args.config or (CONFIG if CONFIG.is_file() else None),
                     getattr(args, "job", None), args.json)

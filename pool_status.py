@@ -7,9 +7,9 @@ import time
 
 
 SLOT = ("Name", "Machine", "State", "Activity", "DynamicSlot", "SlotType",
-        "Cpus", "Memory", "GPUs", "TotalSlotCpus")
+        "Cpus", "Memory", "GPUs", "TotalSlotCpus", "AgentPreset", "AgentGPUMode", "AgentMaxJobCpus")
 JOB = ("ClusterId", "ProcId", "JobStatus", "RemoteHost", "RequestCpus", "RequestMemory",
-       "RequestGPUs", "HoldReasonCode", "ExitCode", "ExitBySignal")
+       "RequestGPUs", "HoldReasonCode", "ExitCode", "ExitBySignal", "AgentPoolJob")
 POLICY = ("AgentDesktopReason", "AgentDesktopChecked", "AgentDesktopKnown", "AgentDesktopBusy",
           "AgentInference", "AgentGPUChecked", "AgentBatchLimitMiB")
 OPTIONAL = ("GameKnown", "GameActive", "GameChecked", "GameUntil", "InferenceKnown",
@@ -54,6 +54,12 @@ def fresh(ad, key, now, age):
 
 def policy(ad, now):
     info = {}
+    if ad.get("AgentPreset") in ("gaming", "inference", "batch"):
+        info["preset"] = ad["AgentPreset"]
+    if ad.get("AgentGPUMode") in ("reserved", "dedicated", "shared"):
+        info["gpu_mode"] = ad["AgentGPUMode"]
+    if number(ad.get("AgentMaxJobCpus")):
+        info["max_job_cpus"] = ad["AgentMaxJobCpus"]
     if any(k in ad for k in POLICY[:4]):
         reason = ad.get("AgentDesktopReason")
         if (ad.get("AgentDesktopKnown") is not True or not fresh(ad, "AgentDesktopChecked", now, 20)
@@ -147,7 +153,7 @@ def match(mcp, job):
         return None
 
 
-def observations(slots, request, analysis):
+def observations(slots, request, analysis, agent_job):
     """Describe current slot ads independently of the requirements evaluation."""
     clues = {}
     candidate = (analysis or {}).get("candidate")
@@ -166,6 +172,12 @@ def observations(slots, request, analysis):
             else:
                 clues[tag] = f"at most {best} {unit} idle per slot, need {need}"
             break
+    if agent_job:
+        limits = [s.get("max_job_cpus") for s in possible]
+        if request.get("cpus") and all(limits) and max(limits) < request["cpus"]:
+            clues["cpu_limit"] = f"per-job CPU limit {max(limits)}, need {request['cpus']}"
+        if request.get("gpus") and all(s.get("gpu_mode") == "reserved" for s in possible):
+            clues["gpu_policy"] = "GPUs reserved from batch work"
     if len(possible) == 1:
         slot = possible[0]
         desktop = slot.get("desktop")
@@ -194,7 +206,7 @@ def describe(ad, slots, mcp, analysis_enabled):
     row = dict(id=job, state=state, request=request)
     if state == "waiting":
         analysis = match(mcp, job) if analysis_enabled is True else None
-        clues = observations(slots, request, analysis)
+        clues = observations(slots, request, analysis, ad.get("AgentPoolJob") is True)
         row.update(match=analysis, observations=clues)
         if analysis:
             why = f"job requirements match {analysis['matched']}/{analysis['total']} slot ads"
@@ -304,6 +316,12 @@ def format_report(report):
             if slot.get("job"):
                 activity += " with job " + slot["job"]
             details = [activity, resource_list(slot)]
+            if "preset" in slot:
+                details.append(slot["preset"] + " preset")
+            if "gpu_mode" in slot:
+                details.append("GPU " + slot["gpu_mode"])
+            if "max_job_cpus" in slot:
+                details.append(f"CPU limit {slot['max_job_cpus']}/job")
             if slot.get("gaming") is False:
                 details.append("no game detected")
             for key, title in (("desktop", "desktop"), ("inference", "inference"),

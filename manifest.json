@@ -1,5 +1,5 @@
 {
-  "version": "0.1.0rc3.dev0",
+  "version": "0.1.0rc3.dev1",
   "profiles": {
     "local": ["worktrees"],
     "shared": ["worktrees"],

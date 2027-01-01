@@ -9,7 +9,8 @@ from setup import CLI_FILES, MANIFEST, PACKAGES, ROOT, read_package
 
 SOURCES = ("README.md", "docs/workflow.svg", "AGENTS.md", "GUIDE.md", "LICENSE",
            "manifest.json", *CLI_FILES,
-           "skills/agent-workflows/SKILL.md", "bundle.py", "tests/test_setup.py", "tests/test_status.py")
+           "skills/agent-workflows/SKILL.md", "bundle.py", "tests/test_setup.py",
+           "tests/test_status.py", "tests/test_init.py", "tests/check_rules.py")
 
 
 def build(destination):

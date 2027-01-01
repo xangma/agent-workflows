@@ -113,6 +113,17 @@ class StatusTest(unittest.TestCase):
         self.assertIn("inference unknown", job["why"])
         self.assertIn("no fresh batch", job["why"])
 
+    def test_init_policy_explains_opted_in_job_and_only_that_job(self):
+        self.pool.ads[0].update(AgentPreset="inference", AgentGPUMode="reserved",
+                                AgentMaxJobCpus=1, Cpus=8, TotalSlotCpus=9, GPUs=1)
+        self.pool.jobs[1].update(AgentPoolJob=True, RequestCpus=2, RequestGPUs=1)
+        report = status.snapshot(self.pool)
+        self.assertIn("inference preset", status.format_report(report))
+        self.assertIn("per-job CPU limit 1", report["jobs"][1]["why"])
+        self.assertIn("GPUs reserved", report["jobs"][1]["why"])
+        self.pool.jobs[1].pop("AgentPoolJob")
+        self.assertFalse(status.snapshot(self.pool)["jobs"][1]["observations"])
+
     def test_policy_distinguishes_plan_from_activity_and_expires(self):
         ad = dict(AgentInference="share", AgentGPUChecked=101, AgentBatchLimitMiB=6000,
                   AgentDesktopReason="gaming", AgentDesktopKnown=True, AgentDesktopChecked=100)

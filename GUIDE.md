@@ -110,6 +110,86 @@ board. Its entries live in memory.
 
 ## Distributed
 
+### Configure a machine
+
+Use the installed `agent-workflows init` on each machine. Choose a role
+and review the proposed policy. Press Enter at the final prompt to cancel.
+Only `distributed` and `gpu` include the pool tools. The same wizard works
+in both profiles. You need an existing authenticated HTCondor pool for live use.
+
+| Preset | Choose this for | Desktop protection | Default GPU and CPU policy |
+| --- | --- | --- | --- |
+| `gaming` | A PC you also use interactively | Wait 300 seconds after input and 60 seconds after a game closes | Reserve the GPU. Site CPU limits apply. |
+| `inference` | A dedicated model server | Off by default. Required with shared GPU mode. | Reserve the GPU. One CPU per agent job. |
+| `batch` | A dedicated compute worker | Off | Reserve the GPU unless explicitly dedicated to batch. Site CPU limits apply. |
+| `client` | The machine where you monitor work | No worker installed | Use an existing stdio MCP launcher. |
+
+These settings govern **where agent jobs can start**. Queue ordering
+and the site's existing restrictions remain in effect. Limits apply to
+jobs marked `AgentPoolJob = true`. The CPU cap applies per job, so
+several jobs can run at once. Set `--max-cpus 0` to keep the site's limit.
+Choose `gaming` for a machine where desktop activity should take priority.
+
+**Preview and save.** Use one pool label across workers and a different
+name on each. These examples show the plan without writing files.
+
+```sh
+agent-workflows init --preset gaming --pool home --name desk --game game.exe \
+  --idle-seconds 300 --cooldown-seconds 90 --max-cpus 4 --dry-run
+agent-workflows init --preset inference --pool home --name models --dry-run
+agent-workflows init --preset batch --pool home --name compute --gpu dedicated --dry-run
+```
+
+Repeat `--game` for each exact executable name. Omit `--dry-run` in a
+terminal to answer questions or replace it with `--yes` to save exactly
+the specified settings and defaults. `--json` gives agents a non-interactive
+preview including the generated files. Check `conflict` before saving with
+`--json --yes`. Identical files are reused. Different files and symlinks
+are preserved. Use `--output-dir PATH` for a new location. Keep worker
+files at stable paths without spaces, outside the managed installation.
+
+**Enable a worker.** Setup saves `startd.cfg` under
+`~/.config/agent-workflows/workers/NAME/`. If desktop activity is required
+it also saves `worker.toml`. The wizard leaves live services alone.
+
+1. For a monitored desktop, run the printed `agent-workflows pool workstation
+   follow PATH/worker.toml` command in the logged-in session. Leave it running.
+   In a second terminal run `agent-workflows pool workstation inspect PATH/worker.toml`.
+   Check that the desktop reason changes with activity. Missing or stale
+   readings block new agent jobs. Linux X11 needs `xprintidle`. Wayland
+   needs a trusted session monitor. The portable templates target Linux
+   execute points. See [collector and service permissions](https://github.com/xangma/htcondor-agent/blob/main/docs/workstations.md#configure-an-idle-aware-workstation)
+   for Windows and macOS bridges and the heartbeat format.
+2. Have the pool operator review the generated snippet and the Python,
+   profile and heartbeat paths. The execution service needs access to them.
+   Include the snippet once after the existing execute point policy and
+   reload using the site's procedure. Regenerate if paths change.
+3. On a configured client, run `agent-workflows status`. Look for the
+   preset, GPU mode and any per-job CPU cap. Check a waiting job with
+   `agent-workflows explain CLUSTER.PROC`. To undo a deployment, let
+   suspended jobs resume, restore the previous worker configuration and
+   reload before stopping the collector.
+
+**Share one GPU with a model.** The default `reserved` mode keeps agent
+jobs off the GPU. Choose `shared` on a gaming or inference machine only
+with a fresh desktop heartbeat, a single NVIDIA device, a managed gateway
+and a trusted [scheduler ledger](https://github.com/xangma/htcondor-agent/blob/main/docs/gpu.md#read-a-real-gpu-and-check-a-managed-inference-server).
+Use the model's measured cold footprint. This example previews a configuration.
+
+```sh
+agent-workflows init --preset inference --name models --pool home --gpu shared \
+  --server http://127.0.0.1:8001 --model chat --cold-mib 12288 \
+  --state /run/pool/ledger.json --json
+```
+
+Setup never probes the model or invents an activity record. New GPU work
+waits for idle desktop and inference readings, current reservations and
+sufficient VRAM. An idle model can remain loaded. A headless server without
+a trusted activity source should use `reserved`. Only choose `--gpu dedicated`
+on a batch worker where no desktop or inference protection is needed.
+See [which workload takes priority](#which-workload-takes-priority) for
+running jobs and checkpoints.
+
 ### See why a job waits
 
 Try `python3 setup.py demo status` with Python 3.11+ and Docker Compose.
@@ -123,8 +203,17 @@ and the verified results in one document. Build progress goes to stderr.
 ### Read your own pool
 
 Use the `distributed` or `gpu` profile. Get the trusted stdio MCP command
-from your HTCondor operator. The server must support `query_pool` and
-`query_jobs`. Save a private `~/.config/agent-workflows/config.toml`,
+from your HTCondor operator. For a single executable, use the wizard.
+
+```sh
+agent-workflows init --preset client --launcher /absolute/path/to/your-mcp-launcher --dry-run
+```
+
+Replace `--dry-run` with `--yes` after reviewing the path. This creates
+only the client connection. Automatic resume stays off. For a command
+with arguments, use the manual configuration below or supply a trusted
+launcher script. The server must support `query_pool` and
+`query_jobs`. For manual setup, save a private `~/.config/agent-workflows/config.toml`,
 replacing the example executable with the absolute path to your own.
 The command runs as your user. Keep authentication outside the project.
 

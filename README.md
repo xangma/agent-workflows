@@ -39,11 +39,13 @@ demo shows why the old test result needs checking again. Everything runs
 in a temporary Git project. No tools or hooks are installed.
 
 - **Prefer a menu?** Run `python3 setup.py` in an interactive terminal.
-- **Working offline?** [Download the release kit](https://github.com/xangma/agent-workflows/releases/download/v0.1.0rc1/agent-workflows-0.1.0rc1.zip),
+- **Working offline?** [Download the release kit](https://github.com/xangma/agent-workflows/releases/download/v0.1.0rc2/agent-workflows-0.1.0rc2.zip),
   extract it and run the two Python commands from the extracted folder.
   A clone downloads packages on demand. Both paths check the SHA-256
-  hashes in [manifest.json](manifest.json). Docker needs network access
-  for the initial image build.
+  hashes in [manifest.json](manifest.json). The two ZIPs in `packages/`
+  also contain the component guides and diagrams. Extract copies outside
+  the kit to read them offline. Docker needs network access for the first
+  image build.
 - **Missing a prerequisite?** `doctor` checks local tools. If it reports
   missing Git flags, update Git and check which `git` is on PATH. Python
   3.11+ supports all profiles.
@@ -124,7 +126,8 @@ If you already installed the kit, use `upgrade --profile NAME --dry-run`
 to preview switching profiles. The shared and GPU options change the
 project instructions. Service setup, credentials, hooks and live submissions
 remain explicit steps. `doctor` checks for commands on PATH. It cannot
-verify accounts or pool access.
+verify accounts or pool access. See [which workload takes priority](GUIDE.md#which-workload-takes-priority)
+for the separate workstation and GPU settings.
 
 ## Update or remove
 

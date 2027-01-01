@@ -117,6 +117,20 @@ additional guidance for sharing. It does not install a driver or an
 inference server. Use the [GPU guide](https://github.com/xangma/htcondor-agent#read-a-real-gpu-and-check-a-managed-inference-server)
 on an authorised machine. Avoid probes unless a model request is intended.
 
+### Which workload takes priority?
+
+Selecting the `gpu` profile installs guidance and tools. To protect a
+real desktop, configure the [workstation policy](https://github.com/xangma/htcondor-agent/blob/main/docs/workstations.md#what-takes-priority),
+run the activity collector and apply the reviewed HTCondor configuration.
+Gaming and recent desktop input block new agent jobs. On an idle desktop,
+the optional inference integration defers new GPU work while inference
+is reserved, queued or active. CPU jobs can still run.
+
+Suspending a running job can retain VRAM. Checkpointing a job and freeing
+its memory requires both a cooperating job and a controller. The Docker
+demo supplies both.
+For a local example of desktop protection use `python3 setup.py demo desktop`.
+
 ## Connect an agent
 
 Read the **installed** `AGENTS.md` at the path printed by setup. It is

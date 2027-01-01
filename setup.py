@@ -31,7 +31,7 @@ COMMANDS = {
     "pool": ("pool", "htcondor-agent", "render jobs, inspect receipts and configure workers"),
 }
 CONFIG = Path.home() / ".config/agent-workflows/config.toml"
-CLI_VERSION = "0.1.0rc3.dev1"
+CLI_VERSION = "0.1.0rc3"
 
 
 def read_package(name):
